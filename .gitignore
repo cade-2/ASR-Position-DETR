@@ -3,3 +3,5 @@ __pycache__/
 *.pth
 *.pt
 data/
+src/Real-ESRGAN/
+src/Position-Guided-DETR/

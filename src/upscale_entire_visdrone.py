@@ -1,13 +1,17 @@
-# src/upscale_entire_visdrone.py
 import os
 import subprocess
+import sys
+
+# လက်ရှိ script ရှိရာ (src/) ကို အခြေခံပြီး Project Root လမ်းကြောင်းကို အလိုအလျောက် ရှာဖွေခြင်း
+script_dir = os.path.dirname(os.path.abspath(__file__))
+project_root = os.path.dirname(script_dir)
 
 def upscale_dataset_split(split_name):
-    # မူရင်းပုံရိပ်များ ရှိရာ လမ်းကြောင်း
-    input_dir = f"/workspace/projects/ASR-DETR/data/VisDrone2019-DET-{split_name}/images"
+    # မူရင်းပုံရိပ်များ ရှိရာ လမ်းကြောင်းကို dynamic ရှာဖွေခြင်း
+    input_dir = os.path.join(project_root, "data", f"VisDrone2019-DET-{split_name}", "images")
     # ရုပ်ထွက် ၄ ဆ မြှင့်တင်ပြီး သိမ်းဆည်းမည့် လမ်းကြောင်း
-    output_dir = f"/workspace/projects/ASR-DETR/data/VisDrone2019-DET-{split_name}_upscaled/images"
-    realesrgan_dir = "/workspace/projects/ASR-DETR/src/Real-ESRGAN"
+    output_dir = os.path.join(project_root, "data", f"VisDrone2019-DET-{split_name}_upscaled", "images")
+    realesrgan_dir = os.path.join(project_root, "src", "Real-ESRGAN")
     
     if not os.path.exists(input_dir):
         print(f"Directory not found: {input_dir}. Skipping this split.")
@@ -27,13 +31,13 @@ def upscale_dataset_split(split_name):
     pending_images = [img for img in all_images if img not in completed_images]
     print(f"Remaining images to process: {len(pending_images)}")
     
-    # ၃။ တစ်ပုံချင်းစီအတွက် Real-ESRGAN inference ကို run ခြင်း [6]
+    # ၃။ တစ်ပုံချင်းစီအတွက် Real-ESRGAN inference ကို run ခြင်း
     for idx, img_name in enumerate(pending_images):
         img_path = os.path.join(input_dir, img_name)
         
-        # Real-ESRGAN pre-trained command for 4x scaling using RealESRGAN_x4plus [7]
+        # Real-ESRGAN pre-trained command for 4x scaling using RealESRGAN_x4plus
         cmd = [
-            "python", os.path.join(realesrgan_dir, "inference_realesrgan.py"),
+            "python", "inference_realesrgan.py",
             "-n", "RealESRGAN_x4plus",
             "-i", img_path,
             "--outscale", "4",
@@ -42,15 +46,17 @@ def upscale_dataset_split(split_name):
         
         try:
             # subprocess သုံးပြီး command-line မှတစ်ဆင့် inference run ခြင်း
-            subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL)
+            subprocess.run(cmd, cwd=realesrgan_dir, check=True, stdout=subprocess.DEVNULL)
             if idx % 100 == 0 or idx == len(pending_images) - 1:
                 print(f"[{split_name.upper()}] Processed {idx + 1}/{len(pending_images)}: {img_name}")
         except subprocess.CalledProcessError as e:
-            print(f"Error processing {img_name}: {e}")
+            # Error တက်ပါက Infinite loop မဖြစ်စေရန် ချက်ချင်း exit ခေါ်ပြီး လုပ်ငန်းစဉ်ကို ရပ်တန့်စေခြင်း
+            print(f"\n[FATAL ERROR] Failed to process image: {img_name}!")
+            print("Execution stopped to prevent infinite error loops. Please verify your dependencies.")
+            sys.exit(1)
 
 if __name__ == "__main__":
-    # Train, Validation နှင့် Test Splits သုံးခုစလုံးကို အစဉ်လိုက် resolution မြှင့်တင်မည် [1]
+    # Splits သုံးခုစလုံးကို အစဉ်လိုက် resolution မြှင့်တင်မည်
     upscale_dataset_split("train")
     upscale_dataset_split("val")
     upscale_dataset_split("test")
-
