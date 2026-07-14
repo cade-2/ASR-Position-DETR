@@ -40,7 +40,7 @@ def upscale_dataset_split(split_name):
             "python", "inference_realesrgan.py",
             "-n", "RealESRGAN_x4plus",
             "-i", img_path,
-            "--outscale", "4",
+            "--outscale", "2",
             "--output", output_dir
         ]
         
