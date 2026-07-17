@@ -150,7 +150,7 @@ def upscale_dataset_split(split_name):
     "--output",
     output_dir,
     "--tile",
-    "256"
+    "1024"
 
         ]
 
