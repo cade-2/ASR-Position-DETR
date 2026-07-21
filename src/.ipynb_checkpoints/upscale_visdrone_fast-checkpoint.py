@@ -242,7 +242,5 @@ if __name__ == "__main__":
     )
 
 
-    upscale_dataset_split(
-        "test",
-        upsampler
-    )
+    upscale_dataset_split("test-dev", upsampler)
+    upscale_dataset_split("test-challenge", upsampler)
